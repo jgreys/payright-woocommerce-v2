@@ -1,0 +1,27 @@
+version: '3.1'
+
+services:
+
+  wordpress:
+    image: wordpress
+    restart: always
+    ports:
+      - 8080:80
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpressuser
+      WORDPRESS_DB_PASSWORD: password1
+      WORDPRESS_DB_NAME: core
+
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_DATABASE: core
+      MYSQL_USER: wordpressuser
+      MYSQL_PASSWORD: password1
+      MYSQL_RANDOM_ROOT_PASSWORD: '1'
+
+volumes:
+  wordpress:
+  db:

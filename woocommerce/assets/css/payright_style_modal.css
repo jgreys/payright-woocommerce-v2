@@ -41,7 +41,7 @@
     max-width: 42% !important;
     max-height: 2.5em !important;
     height: auto !important;
-    margin-left: -10px;
+    margin-left: 0;
 }
 
 .productPayrightLogoImg {
@@ -55,6 +55,15 @@
     font-size: 12px;
     color: inherit;
     margin-top: 0;
+}
+
+.payrightProductInstalments a {
+    vertical-align: middle;
+}
+
+.payrightInfo {
+    height: 20px !important;
+    padding-top: 6px;
 }
 
 #opener {
@@ -584,7 +593,7 @@ a.tellMeMore {
     /* Stay in place */
     z-index: 1050;
     /* Sit on top */
-    padding-top: 100px;
+    padding-top: 0;
     /* Location of the box */
     left: 0;
     top: 0;

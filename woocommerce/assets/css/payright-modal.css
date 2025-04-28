@@ -3,12 +3,6 @@
   padding: 0;
 }
 
-/*
-.payrightModal {
-  padding-top: 0px;
-}
-*/
-
 .modal-slide .action-close {
   float: right;
   display: block;
@@ -37,7 +31,7 @@
 #PayrightHowItWorksModalPopup header {
   display: flex;
   justify-content: center;
-  padding: 1rem 0 0;
+  padding: 0;
 }
 #PayrightHowItWorksModalPopup header img {
   height: 100px;
@@ -58,9 +52,6 @@
   font-size: 18px !important;
   line-height: 21px;
   margin-bottom: 1rem;
-}
-#PayrightHowItWorksModalPopup h1 {
-  margin-bottom: 2rem;
 }
 #PayrightHowItWorksModalPopup .icon-container {
   background-color: #24004f;
@@ -118,6 +109,13 @@
   font-size: 12px;
   line-height: 15px;
 }
+
+@media (max-width: 824px) {
+  #PayrightHowItWorksModalPopup .icon-container li:nth-child(n+3) {
+    padding-top: 10px;
+  }
+}
+
 @media (min-width: 825px) {
   #PayrightHowItWorksModalPopup .icon-container li {
     flex-basis: 25%;
@@ -142,7 +140,7 @@
   margin: 0 0 0.5rem;
 }
 #PayrightHowItWorksModalPopup .important-info {
-  margin: 0 auto 3rem;
+  margin: 0 auto 2rem;
   max-width: 800px;
   text-align: center;
 }
@@ -172,7 +170,7 @@
   line-height: 32px;
   letter-spacing: normal;
   display: inline-block;
-  margin-bottom: 2rem;
+  margin-bottom: 0;
 }
 #PayrightHowItWorksModalPopup a.tellMeMore:hover {
   text-decoration: none;

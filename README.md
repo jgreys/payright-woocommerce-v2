@@ -14,9 +14,35 @@ This section outlines the steps to install the Payright plugin for the first tim
 + Wordpress - Minimum version 5.6.x
 + WooCommerce Minimum version 5.2.x
 
++ Warning: If `bcdiv` the plugin will not function; developers will need to ensure it is installed or it will result in an error when activating the plugin.
+
+#### WooCommerce Blocks Compatibility
+
+<u>The Payright Plugin is **Incompatible** with the WooCommerce Cart and Checkout Blocks.</u>
+
+If you edit the Cart or Checkout Pages you will see a warning on the sidebar.
+
+To activate the plugin, you will need to enable Classic shortcode for the Cart and Checkout pages using the **Switch to Classic Cart/Checkout** button in the warning box
+
+See Configuration - WooCommerce Cart and Checkout Pages below.
+
+![alt text](_payright-blocks-warning.png "WooCommerce Cart and Checkout Blocks Warning")
+
+#### Local Development with Wordpress Docker
+
+1. Clone the github repository `git clone https://github.com/PayRightEnjoyNowPaylater/payright-woocommerce-v2.git`
+2. Install [docker](https://www.docker.com/products/docker-desktop/).
+3. In the root folder run `docker compose -up d`
+4. The wordpress instance will be running at `http://localhost:8080/`
+5. Confirm the installation of the wordpress instance. Remember the username and password.
+6. Log into the wordpress admin with the chosen username and password.
+7. Go to Plugins > Add New Plugin and install the Woocommerce plugin.
+9. Activate the Woocommerce plugin and set up the store with woocommerce (you can click skip guided setup).
+10. Follow the installation and configuration instructions for the Payright Woocommerce Plugin.
+
 #### How to install
 
-1. Download the 'payright-woocommerce' plugin.
+1. Download the github repo as a zip from https://github.com/PayRightEnjoyNowPaylater/payright-woocommerce-v2/archive/refs/heads/master.zip and rename the file to `payright-woocommerce.zip`
 2. Navigate to the "Add New" in the 'Plugins' dashboard.
 2. Navigate to the "Upload" area.
 3. Select the 'payright-woocommerce' .zip file from your computer.
@@ -30,6 +56,11 @@ Payright operates under assumptions based on Wordpress configurations. To align 
 2. Store 'Currency' set to 'AUD' or 'NZD', according to 'Country'.
 3. WooCommerce installed.
 
+### Configuration - WooCommerce Cart and Checkout Pages
+4. Go to 'Pages' > 'Cart' > 'Edit'
+5. Click on 'Blocks' in the sidebar, then click on 'Switch to Classic Cart' button.
+6. Go to 'Pages' > 'Checkout' > 'Edit'
+7. Click on 'Blocks' in the sidebar, then click on 'Switch to Classic Checkout' button.
 ### How does it work
 
 #### Checkout with Payright

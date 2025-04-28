@@ -9,7 +9,7 @@ jQuery(document).ready(function () {
     }
     var array = classOverride.split(' ');
     jQuery('.payright_opener654').click(function (event) {
-      jQuery('#payright_modal654').show();
+      jQuery('#payright_modal654').css('display', 'flex');
       jQuery(modal).css('z-index', '99999999999999');
       array.forEach(function (entry) {
         jQuery('' + entry + '').css('z-index', '1');
@@ -34,7 +34,7 @@ jQuery(document).ready(function () {
     jQuery(document).change(function () {
       jQuery('.payright_opener654V').click(function (event) {
         console.log('pressed opener');
-        jQuery('#payright_modal654').show();
+        jQuery('#payright_modal654').css('display', 'flex');
         jQuery('#payright_modal654').css('z-index', '99999999999999');
         array.forEach(function (entry) {
           jQuery('' + entry + '').css('z-index', '1');

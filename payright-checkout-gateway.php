@@ -6,7 +6,7 @@
  * Author: Payright
  * Author URI: https://www.payright.com.au/
  * Text Domain: wc-gateway-payright
- * Version: 2.1.3
+ * Version: 2.1.8
  *
  * Copyright: (c) 2019 Payright
  *
@@ -55,6 +55,16 @@ if (!function_exists('is_woocommerce_active')) {
     }
 }
 
+define( 'WOOCOMMERCE_GATEWAY_PAYRIGHT_VERSION', '0.1.0' );
+define( 'WOOCOMMERCE_GATEWAY_PAYRIGHT_URL', untrailingslashit( plugins_url( basename( plugin_dir_path( __FILE__ ) ), basename( __FILE__ ) ) ) );
+define( 'WOOCOMMERCE_GATEWAY_PAYRIGHT_PATH', untrailingslashit( plugin_dir_path( __FILE__ ) ) );
+
+add_action( 'before_woocommerce_init', function() {
+    if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', "payright-checkout-gateway/payright-checkout-gateway.php", true );
+    }
+} );
+
 add_action('woocommerce_init', 'payright_start_session', 0);
 
 function payright_start_session()
@@ -88,8 +98,9 @@ function payright_shop_installments($price, $product)
     }
 
     $type = $product->get_type();
-    $image_url = plugin_dir_url(__FILE__).'woocommerce/images/Payright_Logo.svg';
-    $image_url_product = plugin_dir_url(__FILE__).'woocommerce/images/payrightlogo_rgb.png';
+    $image_url = plugin_dir_url(__FILE__).'woocommerce/includes/images/Payright_Logo.svg';
+    $image_url_product = plugin_dir_url(__FILE__).'woocommerce/includes/images/payrightlogo_rgb.png';
+    $info_image_url = plugin_dir_url(__FILE__).'woocommerce/includes/images/info.png';
 
     $minamount = (float) $theme_options['minamount'];
     $product_instalments = $theme_options['installments'];
@@ -120,7 +131,7 @@ function payright_shop_installments($price, $product)
                         // Show default $des
                     } elseif (is_product() && $woocommerce_loop['name'] != 'related' && $woocommerce_loop['name'] != 'up-sells' && $product_instalments == 'optionOne') {
                         // Product page - product price
-                        $des = ("</br> <div class='payrightProductInstalments payright-simple payright-variable'>From $".$result[1]." a ".$result[3]." with<img class='productPayrightLogoImg' src='".$image_url_product."' /><a style='text-decoration: underline;' class='payright_opener654' id='payright_opener654'>Info</a></div>");
+                        $des = ("</br> <div class='payrightProductInstalments payright-simple payright-variable has-medium-font-size'>From $".$result[1]." a ".$result[3]." with<img class='productPayrightLogoImg' src='".$image_url_product."' /><a style='text-decoration: underline;' class='payright_opener654' id='payright_opener654'><img class='payrightInfo' src='".$info_image_url."' /></a></div>");
                     } elseif (is_product() && ($woocommerce_loop['name'] == 'related' || $woocommerce_loop['name'] == 'up-sells') && $related_product_instalments == 'optionOne') {
                         // Related products (upsells)
                         // Show default $des
@@ -132,7 +143,7 @@ function payright_shop_installments($price, $product)
 
                     if (is_product() && $woocommerce_loop['name'] != 'related' && $woocommerce_loop['name'] != 'up-sells' && $product_instalments == 'optionOne') {
                         // Variation product page - product price
-                        $des = ("</br> <div class='payrightProductInstalments payright-variation'>From $".$result[1]." a ".$result[3]." with<img class='productPayrightLogoImg' src='".$image_url."' ><a style='text-decoration: underline;' class='payright_opener654V' id='payright_opener654V'>Info</a></div>");
+                        $des = ("</br> <div class='payrightProductInstalments payright-variation'>From $".$result[1]." a ".$result[3]." with<img class='productPayrightLogoImg' src='".$image_url."' ><a style='text-decoration: underline;' class='payright_opener654V' id='payright_opener654V'><img class='payrightInfo' src='".$info_image_url."' /></a></div>");
                     } elseif (is_product() && ($woocommerce_loop['name'] == 'related' || $woocommerce_loop['name'] == 'up-sells') && $related_product_instalments == 'optionOne') {
                         // Related products (upsells)
                         // Show default $des
@@ -157,7 +168,7 @@ add_action('wp_footer', 'payright_modal_footer');
 function payright_modal_footer()
 {
 
-    $payrightImage = plugin_dir_url(__FILE__) . "woocommerce/images/Payright_Logo.svg";
+    $payrightImage = plugin_dir_url(__FILE__) . "woocommerce/includes/images/Payright_Logo.svg";
     ob_start();
     include "woocommerce/checkout/modal/popup.php";
     $output = ob_get_contents();
@@ -329,10 +340,9 @@ function payright_redirect($request)
 
     if (!empty($_GET['status'])) {
         $planStatus = ($_GET['status']);
-        $id = str_replace('/', "", $_GET['id']);
-        $id = preg_split('/\?+(?:checkoutId=)/', $id);
-        $token = $id[1];
-        $woo_order_number = $id[0];
+
+        $token = $_GET['checkoutId'];
+        $woo_order_number = $_GET['id'];
         $order = wc_get_order($woo_order_number);
 
         if ($planStatus === "COMPLETE") {
@@ -345,6 +355,8 @@ function payright_redirect($request)
             $url = $order->get_checkout_order_received_url();
             add_post_meta($woo_order_number, '_payright_plan_name', $planNumber, true);
             add_post_meta($woo_order_number, '_payright_plan_id', $token);
+            add_post_meta($woo_order_number, '_payment_method', 'payright_gateway');
+
             if (isset(WC()->cart)) {
                 WC()->cart->empty_cart();
             }
@@ -389,6 +401,7 @@ function pr_order_status_shipped_callback($order_id)
 
     if ($payment_method == "payright_gateway") {
         $planid = get_post_meta($order_id, '_payright_plan_id', true);
+
         // Check if the custom field has a value.
         if (!empty($planid)) {
             $prResult = Payright_Call::payright_activate_plan($planid);
@@ -404,6 +417,8 @@ function pr_order_status_shipped_callback($order_id)
 }
 
 add_action('woocommerce_order_status_completed', 'pr_order_status_shipped_callback', 10, 1);
+
+
 
 //add plan id field in order page
 add_action('woocommerce_admin_order_data_after_order_details', 'payright_order_details_plan_id');
@@ -445,327 +460,41 @@ add_action('plugins_loaded', 'wc_payright_gateway_init', 11);
 
 function wc_payright_gateway_init()
 {
-    class WC_Gateway_Payright extends WC_Payment_Gateway
-    {
-        public $region;
-        public $title;
-        public $enabled;
-        public $accesstoken;
-        public $sandbox;
-        public $instructions;
-        public $installments;
-        public $minamount;
-        public $displayterm;
-        public $listinstallments;
-        public $frontinstallments;
-        public $moduleOverride;
-        public $relatedinstallments;
-        public $customCss;
-        public $method_description;
-        public $method_title;
-        public $has_fields;
-        public $icon;
-        public $id;
+    if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
+		// if the woocommerce payment gateway is not defined, then we won't activate the zipmoney payment gateway
+		return;
+	}
+    require_once plugin_dir_path( __FILE__ ) . "woocommerce/includes/class-wc-payright-payment-gateway.php";
+     new WC_Gateway_Payright();
 
-        /**
-         * Constructor for the gateway.
-         */
-        public function __construct()
-        {
-            $this->id = 'payright_gateway';
-            $this->icon = apply_filters('woocommerce_payright_icon', '');
-            $this->has_fields = false;
-            $this->title = __('Payright - Interest Free Payments', 'wc-gateway-payright');
-            $this->method_title = __('Payright - Interest Free Payments', 'wc-gateway-payright');
-            $this->method_description = __('Payright redirects customers to Payright to enter their payment information',
-                'wc-gateway-payright');
-
-            // Load the settings.
-            $this->init_form_fields();
-            $this->init_settings();
-
-            // Define user set variables
-            $this->enabled = $this->get_option('enabled');
-            $this->title = 'Payright - Buy now pay later';
-            $this->accesstoken = $this->get_option('accesstoken');
-            $this->sandbox = $this->get_option('sandbox');
-            $this->instructions = $this->get_option('instructions');
-            $this->installments = $this->get_option('installments');
-            $this->region = $this->get_option('region');
-            $this->minamount = $this->get_option('minamount');
-            $this->displayterm = $this->get_option('displayterm');
-            $this->listinstallments = $this->get_option('listinstallments');
-            $this->frontinstallments = $this->get_option('frontinstallments');
-            $this->relatedinstallments = $this->get_option('relatedinstallments');
-            $this->moduleOverride = $this->get_option('moduleOverride');
-            $this->customCss = $this->get_option('customCss');
-            // Actions
-            add_action('woocommerce_update_options_payment_gateways_'.$this->id, array($this, 'process_admin_options'));
-        }
-
-        /**
-         * Initialize Gateway Settings Form Fields
-         */
-        public function init_form_fields()
-        {
-            $this->form_fields = apply_filters('wc_payright_form_fields', array(
-
-                'enabled' => array(
-                    'title' => __('Enable/Disable', 'wc-gateway-payright'),
-                    'type' => 'checkbox',
-                    'label' => __('Enable Payright', 'wc-gateway-payright'),
-                    'default' => 'No',
-                    'description' => __('plugin may be automatically disabled if cart or product price is less than minimum amount.',
-                        'wc-gateway-payright'),
-                    'desc_tip' => true,
-                ),
-
-                'sandbox' => array(
-                    'title' => __('Sandbox', 'wc-gateway-payright'),
-                    'type' => 'checkbox',
-                    'default' => 'no',
-                    'desc_tip' => true,
-                ),
-
-                'title' => array(
-                    'title' => __('Title', 'wc-gateway-payright'),
-                    'type' => 'text',
-                    'disabled' => true,
-                    'value' => 'Payright - Buy now pay later',
-                    'default' => __('Payright', 'wc-gateway-payright'),
-                    'desc_tip' => true,
-                ),
-
-                'region' => array(
-                    'title' => __('Region', 'wc-gateway-payright'),
-                    'type' => 'select',
-                    'options' => array(
-                        'optionOne' => __('Australia'),
-                        'optionTwo' => __('New Zealand')
-                    ),
-                    'default' => 'optionOne',
-                ),
-
-                'accesstoken' => array(
-                    'title' => __('Access Token', 'wc-gateway-payright'),
-                    'type' => 'text',
-                    'default' => __('', 'wc-gateway-payright'),
-                    'placeholder' => __('', 'wc-gateway-payright'),
-                    'desc_tip' => true,
-                ),
-
-                'minamount' => array(
-                    'title' => __('Minimum Amount', 'wc-gateway-payright'),
-                    'type' => 'text',
-                    'description' => __('This amount determines if payright is enabled or not on Checkout and Product page',
-                        'wc-gateway-payright'),
-                    'default' => __('5', 'wc-gateway-payright'),
-                    'desc_tip' => true,
-                ),
-
-                'displayterm' => array(
-                    'title' => __('Display Term', 'wc-gateway-payright'),
-                    'type' => 'select',
-                    'options' => $this->limit_display_term_options_by_region()->terms,
-                    'default' => $this->limit_display_term_options_by_region()->default,
-                    'description' => __('For Australian stores, we currently do NOT offer to display \'Weekly\' Payright term.'),
-                    'desc_tip' => true,
-                ),
-
-                'installments' => array(
-                    'title' => __('Show Payright instalments information on Product Page', 'wc-gateway-payright'),
-                    'type' => 'select',
-                    'options' => array(
-                        'optionOne' => __('Yes'),
-                        'optionTwo' => __('No')
-                    ),
-                    'default' => 'optionOne',
-                ),
-
-                'listinstallments' => array(
-                    'title' => __('Show Payright instalments information on Shop Page', 'wc-gateway-payright'),
-                    'type' => 'select',
-                    'options' => array(
-                        'optionOne' => __('Yes'),
-                        'optionTwo' => __('No')
-                    ),
-                    'default' => 'optionOne',
-                ),
-
-                'frontinstallments' => array(
-                    'title' => __('Show Payright instalments information on Front Page', 'wc-gateway-payright'),
-                    'type' => 'select',
-                    'options' => array(
-                        'optionOne' => __('Yes'),
-                        'optionTwo' => __('No')
-                    ),
-                    'default' => 'optionOne',
-                ),
-
-                'relatedinstallments' => array(
-                    'title' => __('Show Payright instalments information on Related Products', 'wc-gateway-payright'),
-                    'type' => 'select',
-                    'options' => array(
-                        'optionOne' => __('Yes'),
-                        'optionTwo' => __('No')
-                    ),
-                    'default' => 'optionOne',
-                ),
-
-                'moduleOverride' => array(
-                    'title' => __('Module override CSS', 'wc-gateway-payright'),
-                    'type' => 'textarea',
-                    'description' => __('Enter your class or id of the element for your sticky header or element that overrides payright pop up'),
-                    'default' => __('', 'wc-gateway-payright'),
-                    'placeholder' => __('Enter your class or id of the element for your sticky header or element that overrides payright pop up for example: .classOne #elementId',
-                        'wc-gateway-payright'),
-                    'desc_tip' => true,
-                ),
-
-                'customCss' => array(
-                    'title' => __('Custom CSS', 'wc-gateway-payright'),
-                    'type' => 'textarea',
-                    'description' => __('Enter your custom css'),
-                    'default' => __('', 'wc-gateway-payright'),
-                    'placeholder' => __('Enter your CSS here', 'wc-gateway-payright'),
-                    'desc_tip' => true,
-                ),
-
-            ));
-        }
-
-        /**
-         * Limit display term options, by region. For example, AU only has 'Fortnightly' & 'Monthly'.
-         *
-         */
-        private function limit_display_term_options_by_region() {
-            // Init object
-            $options = new stdClass();
-
-            // Default display terms list
-            $options->terms = array(
-                'optionOne' => __('Weekly'),
-                'optionTwo' => __('Fortnightly'),
-                'optionThree' => __('Monthly')
-            );
-
-            // If region = Australia, then show default
-            switch ($this->get_option('region')) {
-                case 'optionOne':
-                    unset($options->terms["optionOne"]); // AU does not support 'weekly'
-                    $options->default = "optionTwo";
-                    return $options;
-                case 'optionTwo':
-                default:
-                    $options->default = "optionTwo";
-                    return $options;
-            }
-        }
-
-        /**
-         * Get the Payright request URL for an order.
-         *
-         * @param  WC_Order  $order  Order object.
-         * @return mixed
-         */
-        public function get_request_url($order)
-        {
-            // $this->endpoint = constant("PAYRIGHT_ENDPOINT");
-            $cart_total = WC()->cart->total;
-
-            if ($cart_total === 0) {
-                if ($order) {
-                    $cart_total = $order->get_total();
-                }
-            }
-
-            $payright_api_call = new Payright_Call();
-            $payrightPayment = $payright_api_call->payright_initialize_transaction($cart_total, $order->get_id());
-
-            if ($payrightPayment == 'error') {
-                return array(
-                    'result' => 'failure',
-                    'messages' => 'Payright error',
-                );
-            } else {
-                return $payrightPayment;
-            }
-        }
-
-        /**
-         * Process the payment and return the result.
-         *
-         * @param  int  $order_id  Order ID.
-         * @return array
-         */
-        public function process_payment($order_id)
-        {
-            $order = wc_get_order($order_id);
-
-            // Reduce stock levels
-            $order->reduce_order_stock();
-
-            return array(
-                'result' => 'success',
-                'redirect' => $this->get_request_url($order),
-            );
-        }
-
-        public function get_icon()
-        {
-            $icon_html = " ";
-            $image_url = plugin_dir_url(__FILE__).'woocommerce/images/payrightlogo_rgb.png';
-
-            $icon_html .= '<img src="' . $image_url . '"" id="payrightIcon" />';
-            return apply_filters('woocommerce_gateway_icon', $icon_html, $this->id);
-        }
-
-        public function get_description()
-        {
-            $cart_total = WC()->cart->total;
-
-            if ($cart_total === 0) {
-                $orderId = get_query_var('order-pay');
-                $order = wc_get_order($orderId);
-                if ($order) {
-                    $cart_total = $order->get_total();
-                }
-            }
-
-            $result = Payright_Call::payright_calculate_single_product_installment($cart_total);
-
-
-            if ($result != null) {
-                $description = '<div class="bodybox">
-                <div class="payright_container">
-                <article>
-                    <div class="payright_columns">
-
-                        <div class="insideColumns payright_is-5" id="payright-is-5">
-                            <h2 class="payrightH2 paymentstitle" id="payrightmargin">$' . $result[2] . ' today then ' . $result[0] . ' ' . $result[3] .' instalments of $' . $result[1] . '</h2>
-                            <p class="payrightPayment" id="payrightdeposit">Excluding deposit</p>
-                        </div>
-
-                    </div>
-                </article>
-
-                <article>
-                    <div class="payright_columns">
-
-                        <div class="insideColumns payright_is-8" id="payrightis8">
-                            <p class="payrightPayment" id="payrightdeposit">You will be directed to the Payright website to complete the application process.<br/>Once approved you will return to our page<br/>See Payright<a href="https://www.payright.com.au/terms-of-use/"  target=" "> Terms & Conditions</a> for further information.</p>
-                        </div>
-                    </div>
-                </article>
-
-                </div>
-
-            </div> ';
-            } else {
-                $description = "";
-            }
-
-            return apply_filters('woocommerce_gateway_description', $description, $this->id);
-        }
-    } // end \WC_Gateway_Payright class
 }
+
+
+/**
+ * Registers the block using the metadata loaded from the `block.json` file.
+ * Behind the scenes, it registers also all assets so they can be enqueued
+ * through the block editor in the corresponding context.
+ *
+ * @see https://developer.wordpress.org/reference/functions/register_block_type/
+ */
+function create_block_payright_woocommerce_block_block_init() {
+	register_block_type( __DIR__ . '/build' );
+}
+add_action( 'init', 'create_block_payright_woocommerce_block_block_init' );
+
+
+// Hook in Blocks integration. This action is called in a callback on plugins loaded
+add_action( 'woocommerce_blocks_loaded', 'woocommerce_gateway_payright_woocommerce_block_support' );
+
+function woocommerce_gateway_payright_woocommerce_block_support() {
+	if ( class_exists( 'Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType' ) ) {
+		require_once plugin_dir_path( __FILE__ ) . 'woocommerce/includes/class-wc-payright-payment-gateway-blocks-support.php';
+		add_action(
+			'woocommerce_blocks_payment_method_type_registration',
+			function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
+				$payment_method_registry->register( new WC_Payright_Payment_Gateway_Blocks_Support() );
+			}
+		);
+	}
+}
+
