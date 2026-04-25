@@ -55,19 +55,6 @@ if (!function_exists('is_woocommerce_active')) {
     }
 }
 
-add_action('woocommerce_init', 'payright_start_session', 0);
-
-function payright_start_session()
-{
-    if (session_id() == '') {
-        session_start();
-    }
-    Payright_Call::payright_get_session_value();
-    // Make sure we close the session after writing.
-    // Ref: https://www.tutorialspoint.com/php/php_function_session_write_close.htm
-    session_write_close();
-}
-
 //adds instalments to shop,product, home and checkout pages
 function payright_shop_installments($price, $product)
 {
@@ -174,7 +161,7 @@ function payright_filter_gateways($gateway_list)
     $minamount = (float) $theme_options['minamount'];
     $enabled = $theme_options['enabled'];
 
-    if ($_SESSION['rates'] == null) {
+    if (empty(Payright_Call::payright_get_session_value())) {
         unset($gateway_list['payright_gateway']);
     } else {
         if ($enabled != 'yes') {

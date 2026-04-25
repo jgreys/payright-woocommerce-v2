@@ -19,8 +19,6 @@ class Payright_Call
 
     public static function get_rates()
     {
-        unset($_SESSION['rates']);
-
         $api_end_point     = constant("PAYRIGHT_APIENDPOINT");
         $api_url           = "api/v1/merchant/configuration";
         $data              = array();
@@ -168,41 +166,58 @@ class Payright_Call
         }
     }
 
-    // gets rates
+    /**
+     * Get the merchant configuration (rates, fees, other config) from the
+     * Payright API, cached site-wide so that the same API response isn't
+     * fetched once per visitor.
+     *
+     * @return array|false Configuration array on success, false otherwise.
+     */
     public static function payright_get_session_value()
     {
-        $theme_options    = get_option('woocommerce_payright_gateway_settings');
-        $enabled          = $theme_options['enabled'];
+        $theme_options = get_option('woocommerce_payright_gateway_settings');
+        $enabled       = isset($theme_options['enabled']) ? $theme_options['enabled'] : 'no';
 
-        if ($enabled == "yes" && !isset($_SESSION['rates'])) {
-
-            try {
-                $get_api_configuration    = self::get_rates();
-                if (isset($get_api_configuration->data)) {
-                    $rates                   = $get_api_configuration->data->rates;
-                    $conf                     = $get_api_configuration->data->otherFees;
-                    $establishment_fees_array = $get_api_configuration->data->establishmentFees;
-
-                    $_SESSION['rates']                  = $rates;
-                    $_SESSION['establishmentFeesArray'] = $establishment_fees_array;
-                    $_SESSION['other']                   = $conf;
-                } else {
-                    return false;
-                }
-            } catch (\Exception $e) {
-                return "Error";
-            }
+        if ($enabled !== 'yes') {
+            return false;
         }
+
+        $cached = get_transient('payright_configuration');
+        if (false !== $cached) {
+            return $cached;
+        }
+
+        try {
+            $get_api_configuration = self::get_rates();
+        } catch (\Exception $e) {
+            return false;
+        }
+
+        if (!isset($get_api_configuration->data)) {
+            return false;
+        }
+
+        $configuration = array(
+            'rates'                  => $get_api_configuration->data->rates,
+            'establishmentFeesArray' => $get_api_configuration->data->establishmentFees,
+            'other'                  => $get_api_configuration->data->otherFees,
+        );
+
+        set_transient('payright_configuration', $configuration, HOUR_IN_SECONDS);
+
+        return $configuration;
     }
 
     public static function payright_calculate_single_product_installment($sale_amount)
     {
 
-        if (isset($_SESSION['rates']) && $sale_amount > 0) {
+        $configuration = self::payright_get_session_value();
 
-            $get_rates                = $_SESSION['rates'];
-            $conf                     = $_SESSION['other'];
-            $establishment_fees_array = $_SESSION['establishmentFeesArray'];
+        if (!empty($configuration) && $sale_amount > 0) {
+
+            $get_rates                = $configuration['rates'];
+            $conf                     = $configuration['other'];
+            $establishment_fees_array = $configuration['establishmentFeesArray'];
 
             // Get your 'minimum deposit amount', from 'rates' data received and sale amount.
             $minimumDepositAndTerm = self::get_minimum_deposit_and_term($get_rates, $sale_amount);
